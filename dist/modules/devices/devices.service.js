@@ -14,12 +14,15 @@ const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../prisma/prisma.service");
 const client_1 = require("@prisma/client");
 const event_emitter_1 = require("@nestjs/event-emitter");
+const fcm_service_1 = require("../fcm/fcm.service");
 let DevicesService = class DevicesService {
     prisma;
     eventEmitter;
-    constructor(prisma, eventEmitter) {
+    fcmService;
+    constructor(prisma, eventEmitter, fcmService) {
         this.prisma = prisma;
         this.eventEmitter = eventEmitter;
+        this.fcmService = fcmService;
     }
     async register(dto) {
         const existing = await this.prisma.device.findUnique({
@@ -293,11 +296,40 @@ let DevicesService = class DevicesService {
         });
         return { message: 'Capture deleted' };
     }
+    async wakeDevice(deviceIdOrId, action = 'ACTION_WAKE_SYNC', target = 'all') {
+        const device = await this.prisma.device.findFirst({
+            where: {
+                OR: [{ deviceId: deviceIdOrId }, { id: deviceIdOrId }],
+            },
+        });
+        if (!device) {
+            throw new common_1.NotFoundException(`Device with ID ${deviceIdOrId} not found`);
+        }
+        if (!device.fcmToken) {
+            throw new common_1.BadRequestException(`Device ${device.deviceName} (${device.deviceId}) does not have an FCM token registered.`);
+        }
+        const result = await this.fcmService.sendWakeUp(device.fcmToken, {
+            action,
+            target,
+        });
+        if (!result.success) {
+            throw new common_1.BadRequestException(`Failed to dispatch wake-up signal: ${result.error || 'Unknown FCM error'}`);
+        }
+        return {
+            success: true,
+            message: 'Wake-up signal dispatched to device',
+            messageId: result.messageId,
+            deviceId: device.deviceId,
+            action,
+            target,
+        };
+    }
 };
 exports.DevicesService = DevicesService;
 exports.DevicesService = DevicesService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        event_emitter_1.EventEmitter2])
+        event_emitter_1.EventEmitter2,
+        fcm_service_1.FcmService])
 ], DevicesService);
 //# sourceMappingURL=devices.service.js.map

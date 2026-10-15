@@ -5,8 +5,8 @@ export declare class LocationsController {
     constructor(locationsService: LocationsService);
     log(deviceId: string, dto: LocationDto): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;
@@ -17,8 +17,8 @@ export declare class LocationsController {
     }>;
     getLatest(deviceId: string): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;
@@ -29,8 +29,8 @@ export declare class LocationsController {
     } | null>;
     getHistory(deviceId: string, limit?: number, from?: string, to?: string): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;

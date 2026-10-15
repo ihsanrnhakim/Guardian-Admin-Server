@@ -5,8 +5,8 @@ export declare class BatteryController {
     constructor(batteryService: BatteryService);
     log(deviceId: string, dto: BatteryLogDto): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;
@@ -14,8 +14,8 @@ export declare class BatteryController {
     }>;
     getLatest(deviceId: string): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;
@@ -23,8 +23,8 @@ export declare class BatteryController {
     } | null>;
     getHistory(deviceId: string, limit?: number): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;

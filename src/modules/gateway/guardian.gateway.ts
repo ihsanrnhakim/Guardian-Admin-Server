@@ -11,6 +11,7 @@ import { Server, Socket } from 'socket.io';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FcmService } from '../fcm/fcm.service';
 
 @WebSocketGateway({
   cors: {
@@ -31,7 +32,10 @@ export class GuardianGateway
   // Map deviceId → socket ID
   private deviceSockets = new Map<string, string>();
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private fcmService: FcmService,
+  ) {}
 
   async handleConnection(client: Socket) {
     const deviceIdQuery = client.handshake.query?.deviceId as string;
@@ -89,30 +93,63 @@ export class GuardianGateway
   }
 
   @SubscribeMessage('ping_device')
-  handlePingDevice(
+  async handlePingDevice(
     @MessageBody() data: { deviceId: string; target?: 'all' | 'battery' | 'location' | 'apps' | 'usage' | 'permissions' },
     @ConnectedSocket() client: Socket,
-  ): void {
+  ): Promise<void> {
     const target = data.target || 'all';
     const deviceSocketId = this.deviceSockets.get(data.deviceId);
 
-    if (!deviceSocketId) {
+    const triggerFcmWakeFallback = async () => {
+      try {
+        const device = await this.prisma.device.findFirst({
+          where: { OR: [{ deviceId: data.deviceId }, { id: data.deviceId }] },
+        });
+
+        if (device?.fcmToken) {
+          this.logger.log(`Device ${data.deviceId} is offline on WebSocket. Falling back to FCM wake-up...`);
+          const fcmResult = await this.fcmService.sendWakeUp(device.fcmToken, {
+            action: 'ACTION_WAKE_SYNC',
+            target,
+          });
+
+          client.emit('ping_result', {
+            status: fcmResult.success ? 'fcm_woken' : 'offline',
+            deviceId: data.deviceId,
+            target,
+            fcmSuccess: fcmResult.success,
+            message: fcmResult.success ? 'Wake-up signal dispatched via FCM' : fcmResult.error,
+          });
+          return;
+        }
+      } catch (err) {
+        this.logger.error(`Error in FCM wake fallback for ${data.deviceId}`, err);
+      }
+
       client.emit('ping_result', { status: 'offline', deviceId: data.deviceId, target });
+    };
+
+    if (!deviceSocketId) {
+      await triggerFcmWakeFallback();
       return;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const deviceSocket: Socket | undefined = (this.server as any).sockets.get(deviceSocketId);
     if (!deviceSocket) {
-      client.emit('ping_result', { status: 'offline', deviceId: data.deviceId, target });
+      await triggerFcmWakeFallback();
       return;
     }
 
     this.logger.log(`Force sync requested for device ${data.deviceId} (target: ${target})`);
 
-    deviceSocket.timeout(7000).emit('force_sync', { target }, (err: Error | null) => {
-      const status = err ? 'no_response' : 'ok';
-      client.emit('ping_result', { status, deviceId: data.deviceId, target });
+    deviceSocket.timeout(7000).emit('force_sync', { target }, async (err: Error | null) => {
+      if (err) {
+        this.logger.warn(`Device ${data.deviceId} timed out via WebSocket. Attempting FCM wake-up fallback...`);
+        await triggerFcmWakeFallback();
+      } else {
+        client.emit('ping_result', { status: 'ok', deviceId: data.deviceId, target });
+      }
     });
   }
 

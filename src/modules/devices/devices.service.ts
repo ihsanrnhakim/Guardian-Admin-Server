@@ -1,17 +1,20 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDeviceDto, UpdateDeviceDto } from './dto/device.dto';
 import { DeviceStatus } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { FcmService } from '../fcm/fcm.service';
 
 @Injectable()
 export class DevicesService {
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
+    private fcmService: FcmService,
   ) {}
 
   async register(dto: RegisterDeviceDto) {
@@ -332,5 +335,39 @@ export class DevicesService {
       where: { id: captureId, deviceId: device.id },
     });
     return { message: 'Capture deleted' };
+  }
+
+  async wakeDevice(deviceIdOrId: string, action: string = 'ACTION_WAKE_SYNC', target: string = 'all') {
+    const device = await this.prisma.device.findFirst({
+      where: {
+        OR: [{ deviceId: deviceIdOrId }, { id: deviceIdOrId }],
+      },
+    });
+
+    if (!device) {
+      throw new NotFoundException(`Device with ID ${deviceIdOrId} not found`);
+    }
+
+    if (!device.fcmToken) {
+      throw new BadRequestException(`Device ${device.deviceName} (${device.deviceId}) does not have an FCM token registered.`);
+    }
+
+    const result = await this.fcmService.sendWakeUp(device.fcmToken, {
+      action,
+      target,
+    });
+
+    if (!result.success) {
+      throw new BadRequestException(`Failed to dispatch wake-up signal: ${result.error || 'Unknown FCM error'}`);
+    }
+
+    return {
+      success: true,
+      message: 'Wake-up signal dispatched to device',
+      messageId: result.messageId,
+      deviceId: device.deviceId,
+      action,
+      target,
+    };
   }
 }

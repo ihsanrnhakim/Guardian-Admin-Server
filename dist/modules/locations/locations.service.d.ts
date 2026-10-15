@@ -7,8 +7,8 @@ export declare class LocationsService {
     constructor(prisma: PrismaService, eventEmitter: EventEmitter2);
     log(deviceId: string, dto: LocationDto): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;
@@ -19,8 +19,8 @@ export declare class LocationsService {
     }>;
     getLatest(deviceId: string): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;
@@ -31,8 +31,8 @@ export declare class LocationsService {
     } | null>;
     getHistory(deviceId: string, limit?: number, from?: Date, to?: Date): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         latitude: number;
         longitude: number;
         accuracy: number | null;

@@ -19,13 +19,16 @@ const socket_io_1 = require("socket.io");
 const event_emitter_1 = require("@nestjs/event-emitter");
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../prisma/prisma.service");
+const fcm_service_1 = require("../fcm/fcm.service");
 let GuardianGateway = GuardianGateway_1 = class GuardianGateway {
     prisma;
+    fcmService;
     server;
     logger = new common_1.Logger(GuardianGateway_1.name);
     deviceSockets = new Map();
-    constructor(prisma) {
+    constructor(prisma, fcmService) {
         this.prisma = prisma;
+        this.fcmService = fcmService;
     }
     async handleConnection(client) {
         const deviceIdQuery = client.handshake.query?.deviceId;
@@ -71,22 +74,53 @@ let GuardianGateway = GuardianGateway_1 = class GuardianGateway {
         client.join(`device:${data.deviceId}`);
         return { event: 'subscribed', deviceId: data.deviceId };
     }
-    handlePingDevice(data, client) {
+    async handlePingDevice(data, client) {
         const target = data.target || 'all';
         const deviceSocketId = this.deviceSockets.get(data.deviceId);
-        if (!deviceSocketId) {
+        const triggerFcmWakeFallback = async () => {
+            try {
+                const device = await this.prisma.device.findFirst({
+                    where: { OR: [{ deviceId: data.deviceId }, { id: data.deviceId }] },
+                });
+                if (device?.fcmToken) {
+                    this.logger.log(`Device ${data.deviceId} is offline on WebSocket. Falling back to FCM wake-up...`);
+                    const fcmResult = await this.fcmService.sendWakeUp(device.fcmToken, {
+                        action: 'ACTION_WAKE_SYNC',
+                        target,
+                    });
+                    client.emit('ping_result', {
+                        status: fcmResult.success ? 'fcm_woken' : 'offline',
+                        deviceId: data.deviceId,
+                        target,
+                        fcmSuccess: fcmResult.success,
+                        message: fcmResult.success ? 'Wake-up signal dispatched via FCM' : fcmResult.error,
+                    });
+                    return;
+                }
+            }
+            catch (err) {
+                this.logger.error(`Error in FCM wake fallback for ${data.deviceId}`, err);
+            }
             client.emit('ping_result', { status: 'offline', deviceId: data.deviceId, target });
+        };
+        if (!deviceSocketId) {
+            await triggerFcmWakeFallback();
             return;
         }
         const deviceSocket = this.server.sockets.get(deviceSocketId);
         if (!deviceSocket) {
-            client.emit('ping_result', { status: 'offline', deviceId: data.deviceId, target });
+            await triggerFcmWakeFallback();
             return;
         }
         this.logger.log(`Force sync requested for device ${data.deviceId} (target: ${target})`);
-        deviceSocket.timeout(7000).emit('force_sync', { target }, (err) => {
-            const status = err ? 'no_response' : 'ok';
-            client.emit('ping_result', { status, deviceId: data.deviceId, target });
+        deviceSocket.timeout(7000).emit('force_sync', { target }, async (err) => {
+            if (err) {
+                this.logger.warn(`Device ${data.deviceId} timed out via WebSocket. Attempting FCM wake-up fallback...`);
+                await triggerFcmWakeFallback();
+            }
+            else {
+                client.emit('ping_result', { status: 'ok', deviceId: data.deviceId, target });
+            }
         });
     }
     handleSendDeviceMessage(data) {
@@ -227,7 +261,7 @@ __decorate([
     __param(1, (0, websockets_1.ConnectedSocket)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, socket_io_1.Socket]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], GuardianGateway.prototype, "handlePingDevice", null);
 __decorate([
     (0, websockets_1.SubscribeMessage)('send_device_message'),
@@ -352,6 +386,7 @@ exports.GuardianGateway = GuardianGateway = GuardianGateway_1 = __decorate([
         pingInterval: 10000,
         pingTimeout: 15000,
     }),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        fcm_service_1.FcmService])
 ], GuardianGateway);
 //# sourceMappingURL=guardian.gateway.js.map

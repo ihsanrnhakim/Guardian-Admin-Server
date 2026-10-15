@@ -21,8 +21,8 @@ export declare class DevicesController {
     findAll(): Promise<({
         batteryLogs: {
             deviceId: string;
-            id: string;
             timestamp: Date;
+            id: string;
             level: number;
             isCharging: boolean;
             temperature: number | null;
@@ -111,5 +111,16 @@ export declare class DevicesController {
     }>;
     deleteCapture(id: string, captureId: string): Promise<{
         message: string;
+    }>;
+    wakeDevice(deviceId: string, body?: {
+        action?: string;
+        target?: string;
+    }): Promise<{
+        success: boolean;
+        message: string;
+        messageId: string | undefined;
+        deviceId: string;
+        action: string;
+        target: string;
     }>;
 }

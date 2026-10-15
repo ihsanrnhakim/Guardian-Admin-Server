@@ -10,6 +10,7 @@ import { AppsModule } from './modules/apps/apps.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ApprovalsModule } from './modules/approvals/approvals.module';
+import { FcmModule } from './modules/fcm/fcm.module';
 import { AppController } from './app.controller';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { DeviceActivityInterceptor } from './common/interceptors/device-activity.interceptor';
@@ -25,6 +26,7 @@ import { DeviceActivityInterceptor } from './common/interceptors/device-activity
       },
     ]),
     PrismaModule,
+    FcmModule,
     DevicesModule,
     BatteryModule,
     LocationsModule,

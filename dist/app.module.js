@@ -19,6 +19,7 @@ const apps_module_1 = require("./modules/apps/apps.module");
 const gateway_module_1 = require("./modules/gateway/gateway.module");
 const notifications_module_1 = require("./modules/notifications/notifications.module");
 const approvals_module_1 = require("./modules/approvals/approvals.module");
+const fcm_module_1 = require("./modules/fcm/fcm.module");
 const app_controller_1 = require("./app.controller");
 const core_1 = require("@nestjs/core");
 const device_activity_interceptor_1 = require("./common/interceptors/device-activity.interceptor");
@@ -37,6 +38,7 @@ exports.AppModule = AppModule = __decorate([
                 },
             ]),
             prisma_module_1.PrismaModule,
+            fcm_module_1.FcmModule,
             devices_module_1.DevicesModule,
             battery_module_1.BatteryModule,
             locations_module_1.LocationsModule,

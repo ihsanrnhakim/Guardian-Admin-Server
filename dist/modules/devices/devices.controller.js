@@ -58,6 +58,9 @@ let DevicesController = class DevicesController {
     deleteCapture(id, captureId) {
         return this.devicesService.deleteCapture(id, captureId);
     }
+    wakeDevice(deviceId, body) {
+        return this.devicesService.wakeDevice(deviceId, body?.action || 'ACTION_WAKE_SYNC', body?.target || 'all');
+    }
 };
 exports.DevicesController = DevicesController;
 __decorate([
@@ -163,6 +166,16 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", void 0)
 ], DevicesController.prototype, "deleteCapture", null);
+__decorate([
+    (0, common_1.Post)(':deviceId/wake'),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, swagger_1.ApiOperation)({ summary: 'Send FCM high-priority wake-up data message to device' }),
+    __param(0, (0, common_1.Param)('deviceId')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], DevicesController.prototype, "wakeDevice", null);
 exports.DevicesController = DevicesController = __decorate([
     (0, swagger_1.ApiTags)('Devices'),
     (0, common_1.Controller)({ path: 'devices', version: '1' }),

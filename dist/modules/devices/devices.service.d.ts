@@ -2,10 +2,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDeviceDto, UpdateDeviceDto } from './dto/device.dto';
 import { DeviceStatus } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { FcmService } from '../fcm/fcm.service';
 export declare class DevicesService {
     private prisma;
     private eventEmitter;
-    constructor(prisma: PrismaService, eventEmitter: EventEmitter2);
+    private fcmService;
+    constructor(prisma: PrismaService, eventEmitter: EventEmitter2, fcmService: FcmService);
     register(dto: RegisterDeviceDto): Promise<{
         deviceId: string;
         deviceName: string;
@@ -24,8 +26,8 @@ export declare class DevicesService {
     findAll(): Promise<({
         batteryLogs: {
             deviceId: string;
-            id: string;
             timestamp: Date;
+            id: string;
             level: number;
             isCharging: boolean;
             temperature: number | null;
@@ -166,5 +168,13 @@ export declare class DevicesService {
     }>;
     deleteCapture(deviceId: string, captureId: string): Promise<{
         message: string;
+    }>;
+    wakeDevice(deviceIdOrId: string, action?: string, target?: string): Promise<{
+        success: boolean;
+        message: string;
+        messageId: string | undefined;
+        deviceId: string;
+        action: string;
+        target: string;
     }>;
 }

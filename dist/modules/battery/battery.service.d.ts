@@ -7,8 +7,8 @@ export declare class BatteryService {
     constructor(prisma: PrismaService, eventEmitter: EventEmitter2);
     log(deviceId: string, dto: BatteryLogDto): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;
@@ -16,8 +16,8 @@ export declare class BatteryService {
     }>;
     getLatest(deviceId: string): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;
@@ -25,8 +25,8 @@ export declare class BatteryService {
     } | null>;
     getHistory(deviceId: string, limit?: number): Promise<{
         deviceId: string;
-        id: string;
         timestamp: Date;
+        id: string;
         level: number;
         isCharging: boolean;
         temperature: number | null;

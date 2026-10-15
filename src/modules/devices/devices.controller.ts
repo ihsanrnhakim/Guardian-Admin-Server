@@ -108,4 +108,18 @@ export class DevicesController {
   ) {
     return this.devicesService.deleteCapture(id, captureId);
   }
+
+  @Post(':deviceId/wake')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send FCM high-priority wake-up data message to device' })
+  wakeDevice(
+    @Param('deviceId') deviceId: string,
+    @Body() body?: { action?: string; target?: string },
+  ) {
+    return this.devicesService.wakeDevice(
+      deviceId,
+      body?.action || 'ACTION_WAKE_SYNC',
+      body?.target || 'all',
+    );
+  }
 }

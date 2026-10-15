@@ -1,12 +1,14 @@
 import { OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FcmService } from '../fcm/fcm.service';
 export declare class GuardianGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private prisma;
+    private fcmService;
     server: Server;
     private readonly logger;
     private deviceSockets;
-    constructor(prisma: PrismaService);
+    constructor(prisma: PrismaService, fcmService: FcmService);
     handleConnection(client: Socket): Promise<void>;
     handleDisconnect(client: Socket): Promise<void>;
     private updateDeviceStatus;
@@ -19,7 +21,7 @@ export declare class GuardianGateway implements OnGatewayConnection, OnGatewayDi
     handlePingDevice(data: {
         deviceId: string;
         target?: 'all' | 'battery' | 'location' | 'apps' | 'usage' | 'permissions';
-    }, client: Socket): void;
+    }, client: Socket): Promise<void>;
     handleSendDeviceMessage(data: {
         deviceId: string;
         type: 'MESSAGE' | 'BLOCK';
